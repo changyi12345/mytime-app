@@ -20,7 +20,7 @@ export function useTasks() {
     revalidateOnFocus: false,
   })
 
-  // Migration from localStorage to MongoDB (One-time)
+  // Migration from localStorage to Supabase (One-time)
   useEffect(() => {
     const migrateData = async () => {
       if (typeof window === 'undefined') return
@@ -29,7 +29,7 @@ export function useTasks() {
         try {
           const localTasks = JSON.parse(stored)
           if (Array.isArray(localTasks) && localTasks.length > 0 && tasks.length === 0 && !isLoading) {
-            console.log('Migrating local tasks to MongoDB...')
+            console.log('Migrating local tasks to Supabase...')
             for (const task of localTasks) {
               const { id, ...taskData } = task
               await fetch('/api/tasks', {
@@ -78,7 +78,7 @@ export function useTasks() {
       // Error handling: Show descriptive message
       let errorMsg = 'Database နှင့် ချိတ်ဆက်၍မရပါ။ '
       if (error.message.includes('ECONNREFUSED')) {
-        errorMsg += 'အင်တာနက်လိုင်း သို့မဟုတ် MongoDB IP Access ကို စစ်ဆေးပါ။'
+        errorMsg += 'အင်တာနက်လိုင်း သို့မဟုတ် Database access ကို စစ်ဆေးပါ။'
       } else {
         errorMsg += error.message
       }

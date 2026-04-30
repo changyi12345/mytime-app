@@ -85,7 +85,7 @@ export function DayView({
   }
 
   return (
-    <div className="relative flex h-full bg-background/30">
+    <div className="relative flex bg-background/30" style={{ height: '1280px' }}>
       {/* Time labels */}
       <div className="w-20 shrink-0 border-r border-border/50 bg-muted/20">
         {HOURS.map(hour => (

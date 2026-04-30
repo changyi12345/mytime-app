@@ -163,31 +163,45 @@ export function Dashboard() {
         )
       case 'reminders':
         return (
-          <RemindersView
-            tasks={filteredTasks}
-            onNavigateToSchedule={() => setActiveView('schedules')}
-          />
+          <ScrollArea className="h-full">
+            <RemindersView
+              tasks={filteredTasks}
+              onNavigateToSchedule={() => setActiveView('schedules')}
+            />
+          </ScrollArea>
         )
       case 'analytics':
-        return <AnalyticsView tasks={filteredTasks} />
+        return (
+          <ScrollArea className="h-full">
+            <AnalyticsView tasks={filteredTasks} />
+          </ScrollArea>
+        )
       case 'notes':
-        return <NotesView />
+        return (
+          <ScrollArea className="h-full">
+            <NotesView />
+          </ScrollArea>
+        )
       case 'settings':
-        return <SettingsView />
+        return (
+          <ScrollArea className="h-full">
+            <SettingsView />
+          </ScrollArea>
+        )
       case 'dashboard':
       default:
         return (
-          <div className="flex flex-col h-full overflow-hidden bg-background/50">
+          <div className="flex flex-col min-h-full bg-background/50">
             {/* Greeting & Header Section */}
-            <div className="px-6 pt-8 pb-4">
+            <div className="px-4 md:px-6 pt-16 md:pt-8 pb-4">
               <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
                 <div className="space-y-1">
-                  <h1 className="text-3xl font-black tracking-tight text-foreground">{greeting}, User!</h1>
-                  <p className="text-muted-foreground font-medium">
+                  <h1 className="text-2xl md:text-3xl font-black tracking-tight text-foreground">{greeting}, User!</h1>
+                  <p className="text-xs md:text-sm text-muted-foreground font-medium">
                     {"It's "} {format(currentDate, 'EEEE, MMMM do')}
                   </p>
                 </div>
-                <div className="flex items-center gap-2 text-sm font-bold text-primary bg-primary/10 px-4 py-2 rounded-full shadow-sm border border-primary/20">
+                <div className="flex items-center self-start md:self-auto gap-2 text-[10px] md:text-sm font-bold text-primary bg-primary/10 px-3 md:px-4 py-1.5 md:py-2 rounded-full shadow-sm border border-primary/20">
                   <span className="relative flex h-2 w-2">
                     <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
                     <span className="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
@@ -198,7 +212,7 @@ export function Dashboard() {
             </div>
 
             {/* Top Section: Progress & Notes */}
-            <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 p-6 pb-2">
+            <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 md:gap-6 p-4 md:p-6 pb-2">
               <div className="xl:col-span-8">
                 <ProgressCard
                   total={stats.total}
@@ -213,19 +227,19 @@ export function Dashboard() {
             </div>
 
             {/* Timeline Section */}
-            <div className="flex-1 overflow-hidden px-6 py-6">
-              <div className="h-full rounded-3xl border border-border/50 bg-card/50 backdrop-blur-sm shadow-xl overflow-hidden flex flex-col">
-                <div className="px-6 py-4 border-b border-border/50 bg-muted/20 flex items-center justify-between">
+            <div className="p-4 md:p-6 pb-24">
+              <div className="rounded-3xl border border-border/50 bg-card/50 backdrop-blur-sm shadow-xl overflow-hidden flex flex-col">
+                <div className="px-4 md:px-6 py-4 border-b border-border/50 bg-muted/20 flex items-center justify-between">
                   <h3 className="font-bold text-foreground flex items-center gap-2">
                     <Clock className="size-4 text-primary" />
-                    {"Today's Timeline"}
+                    {"Timeline"}
                   </h3>
                   <div className="flex items-center gap-2">
                     <div className="size-2 rounded-full bg-emerald-500 animate-pulse" />
-                    <span className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">Real-time View</span>
+                    <span className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">Real-time</span>
                   </div>
                 </div>
-                <div className="flex-1 overflow-auto custom-scrollbar">
+                <div className="overflow-x-auto">
                   {viewMode === 'day' ? (
                     <DayView
                       date={currentDate}
@@ -289,7 +303,7 @@ export function Dashboard() {
         />
 
         {/* Main content */}
-        <div className="flex-1 mt-16 overflow-auto">
+        <div className="flex-1 mt-16 overflow-y-auto custom-scrollbar">
           {isLoading ? (
             <div className="flex items-center justify-center h-full">
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
