@@ -16,6 +16,7 @@ import { ScheduleListView } from './schedule-list-view'
 import { RemindersView } from './reminders-view'
 import { FloatingAddButton } from './floating-add-button'
 import { NotificationHandler } from './notification-handler'
+import { DailyNotes } from './daily-notes'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { cn } from '@/lib/utils'
 import { toast } from 'sonner'
@@ -158,26 +159,31 @@ export function Dashboard() {
       case 'dashboard':
       default:
         return (
-          <div className="flex flex-col h-full">
-            {/* Progress Card */}
-            <div className="p-4 md:p-6">
-              <ProgressCard
-                total={stats.total}
-                completed={stats.completed}
-                percentage={stats.percentage}
-                scheduledHours={scheduledHours}
-              />
+          <div className="flex flex-col h-full overflow-hidden">
+            {/* Top Section: Progress & Notes */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 p-4 md:p-6 pb-0 md:pb-0">
+              <div className="lg:col-span-2">
+                <ProgressCard
+                  total={stats.total}
+                  completed={stats.completed}
+                  percentage={stats.percentage}
+                  scheduledHours={scheduledHours}
+                />
+              </div>
+              <div className="lg:col-span-1">
+                <DailyNotes date={currentDate} />
+              </div>
             </div>
 
             {/* Timeline */}
-            <div className="flex-1 overflow-hidden px-4 md:px-6 pb-4 md:pb-6">
+            <div className="flex-1 overflow-hidden px-4 md:px-6 py-4 md:py-6">
               <ScrollArea className="h-full rounded-lg border border-border bg-card">
                 <div className="min-h-[960px]">
                   {viewMode === 'day' ? (
                     <DayView
                       date={currentDate}
                       tasks={dayTasks}
-                      onToggleComplete={toggleComplete}
+                      onToggleComplete={(id) => toggleComplete(id, todayStr)}
                       onEditTask={handleEditTask}
                       onDeleteTask={handleDeleteTask}
                       onReorderTasks={handleReorderTasks}
@@ -186,7 +192,7 @@ export function Dashboard() {
                     <WeekView
                       date={currentDate}
                       tasks={filteredTasks}
-                      onToggleComplete={toggleComplete}
+                      onToggleComplete={(id, date) => toggleComplete(id, date)}
                       onEditTask={handleEditTask}
                       onDeleteTask={handleDeleteTask}
                     />
