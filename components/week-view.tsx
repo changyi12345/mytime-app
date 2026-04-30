@@ -42,13 +42,18 @@ export function WeekView({
   }
 
   const getTaskPosition = (task: Task) => {
+    if (!task.startTime) return 0
     const [hours, minutes] = task.startTime.split(':').map(Number)
     return ((hours - 6) * 60 + minutes) * (60 / 60)
   }
 
   const getTaskHeight = (task: Task) => {
-    const startMinutes = parseInt(task.startTime.split(':')[0]) * 60 + parseInt(task.startTime.split(':')[1])
-    const endMinutes = parseInt(task.endTime.split(':')[0]) * 60 + parseInt(task.endTime.split(':')[1])
+    if (!task.startTime || !task.endTime) return 40
+    const start = task.startTime.split(':').map(Number)
+    const end = task.endTime.split(':').map(Number)
+    if (start.length !== 2 || end.length !== 2) return 40
+    const startMinutes = start[0] * 60 + start[1]
+    const endMinutes = end[0] * 60 + end[1]
     return Math.max(((endMinutes - startMinutes) / 60) * 60, 40)
   }
 

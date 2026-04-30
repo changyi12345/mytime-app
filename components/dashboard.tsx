@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useCallback, useEffect } from 'react'
+import { useState, useCallback, useEffect, useMemo } from 'react'
 import { format } from 'date-fns'
 import { useTasks } from '@/lib/use-tasks'
 import { Task, ViewMode } from '@/lib/types'
@@ -17,11 +17,14 @@ import { RemindersView } from './reminders-view'
 import { FloatingAddButton } from './floating-add-button'
 import { NotificationHandler } from './notification-handler'
 import { DailyNotes } from './daily-notes'
+import { NotesView } from './notes-view'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { cn } from '@/lib/utils'
 import { toast } from 'sonner'
+import { Clock } from 'lucide-react'
 
 export function Dashboard() {
+  const [mounted, setMounted] = useState(false)
   const [activeView, setActiveView] = useState('dashboard')
   const [currentDate, setCurrentDate] = useState(new Date())
   const [viewMode, setViewMode] = useState<ViewMode>('day')
@@ -29,6 +32,11 @@ export function Dashboard() {
   const [editingTask, setEditingTask] = useState<Task | null>(null)
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
+
+  // Fix hydration issues
+  useEffect(() => {
+    setMounted(true)
+  }, [])
 
   const {
     tasks,
@@ -46,14 +54,22 @@ export function Dashboard() {
   const todayStr = format(currentDate, 'yyyy-MM-dd')
   const stats = getTodayStats(todayStr)
   const scheduledHours = getScheduledHours(todayStr)
+
+  const greeting = useMemo(() => {
+    const hour = new Date().getHours()
+    if (hour < 12) return 'Good Morning'
+    if (hour < 17) return 'Good Afternoon'
+    return 'Good Evening'
+  }, [])
+
   const filteredTasks = tasks.filter(task => 
-    task.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    task.description.toLowerCase().includes(searchQuery.toLowerCase())
+    (task.title || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
+    (task.description || '').toLowerCase().includes(searchQuery.toLowerCase())
   )
 
   const dayTasks = getTasksByDate(todayStr).filter(task =>
-    task.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    task.description.toLowerCase().includes(searchQuery.toLowerCase())
+    (task.title || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
+    (task.description || '').toLowerCase().includes(searchQuery.toLowerCase())
   )
 
   const handleAddTask = useCallback(() => {
@@ -154,15 +170,36 @@ export function Dashboard() {
         )
       case 'analytics':
         return <AnalyticsView tasks={filteredTasks} />
+      case 'notes':
+        return <NotesView />
       case 'settings':
         return <SettingsView />
       case 'dashboard':
       default:
         return (
-          <div className="flex flex-col h-full overflow-hidden">
+          <div className="flex flex-col h-full overflow-hidden bg-background/50">
+            {/* Greeting & Header Section */}
+            <div className="px-6 pt-8 pb-4">
+              <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+                <div className="space-y-1">
+                  <h1 className="text-3xl font-black tracking-tight text-foreground">{greeting}, User!</h1>
+                  <p className="text-muted-foreground font-medium">
+                    {"It's "} {format(currentDate, 'EEEE, MMMM do')}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2 text-sm font-bold text-primary bg-primary/10 px-4 py-2 rounded-full shadow-sm border border-primary/20">
+                  <span className="relative flex h-2 w-2">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
+                    <span className="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
+                  </span>
+                  {stats.completed === stats.total && stats.total > 0 ? 'All tasks done!' : `${stats.total - stats.completed} tasks remaining`}
+                </div>
+              </div>
+            </div>
+
             {/* Top Section: Progress & Notes */}
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 p-4 md:p-6 pb-0 md:pb-0">
-              <div className="lg:col-span-2">
+            <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 p-6 pb-2">
+              <div className="xl:col-span-8">
                 <ProgressCard
                   total={stats.total}
                   completed={stats.completed}
@@ -170,15 +207,25 @@ export function Dashboard() {
                   scheduledHours={scheduledHours}
                 />
               </div>
-              <div className="lg:col-span-1">
+              <div className="xl:col-span-4">
                 <DailyNotes date={currentDate} />
               </div>
             </div>
 
-            {/* Timeline */}
-            <div className="flex-1 overflow-hidden px-4 md:px-6 py-4 md:py-6">
-              <ScrollArea className="h-full rounded-lg border border-border bg-card">
-                <div className="min-h-[960px]">
+            {/* Timeline Section */}
+            <div className="flex-1 overflow-hidden px-6 py-6">
+              <div className="h-full rounded-3xl border border-border/50 bg-card/50 backdrop-blur-sm shadow-xl overflow-hidden flex flex-col">
+                <div className="px-6 py-4 border-b border-border/50 bg-muted/20 flex items-center justify-between">
+                  <h3 className="font-bold text-foreground flex items-center gap-2">
+                    <Clock className="size-4 text-primary" />
+                    {"Today's Timeline"}
+                  </h3>
+                  <div className="flex items-center gap-2">
+                    <div className="size-2 rounded-full bg-emerald-500 animate-pulse" />
+                    <span className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">Real-time View</span>
+                  </div>
+                </div>
+                <div className="flex-1 overflow-auto custom-scrollbar">
                   {viewMode === 'day' ? (
                     <DayView
                       date={currentDate}
@@ -198,12 +245,18 @@ export function Dashboard() {
                     />
                   )}
                 </div>
-              </ScrollArea>
+              </div>
             </div>
           </div>
         )
     }
   }
+
+  if (!mounted) return (
+    <div className="flex items-center justify-center h-screen bg-background">
+      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+    </div>
+  )
 
   return (
     <div className="flex h-screen bg-background">

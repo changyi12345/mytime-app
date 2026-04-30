@@ -30,7 +30,7 @@ export function NotificationHandler() {
       const todayTasks = getTasksByDate(todayStr)
 
       todayTasks.forEach(task => {
-        if (task.completed) return
+        if (task.completed || !task.startTime) return
 
         const [hours, minutes] = task.startTime.split(':').map(Number)
         const taskTime = new Date(now)

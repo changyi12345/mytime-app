@@ -36,53 +36,47 @@ export function TaskBlock({ task, onToggleComplete, onEdit, onDelete }: TaskBloc
     transition,
   }
 
-  // Calculate height based on duration
-  const startMinutes = parseInt(task.startTime.split(':')[0]) * 60 + parseInt(task.startTime.split(':')[1])
-  const endMinutes = parseInt(task.endTime.split(':')[0]) * 60 + parseInt(task.endTime.split(':')[1])
-  const durationMinutes = endMinutes - startMinutes
-  const heightPx = Math.max((durationMinutes / 60) * 60, 48) // 60px per hour, min 48px
-
   return (
     <div
       ref={setNodeRef}
-      style={{ ...style, height: `${heightPx}px` }}
+      style={style}
       className={cn(
-        'group relative flex flex-col rounded-lg border border-transparent p-3 transition-all',
+        'group relative flex flex-col rounded-2xl border border-transparent p-3 transition-all duration-300 h-full',
         task.color,
-        isDragging ? 'z-50 scale-105 shadow-xl opacity-90' : 'hover:border-foreground/10',
-        task.completed && 'opacity-60'
+        isDragging ? 'z-50 scale-[1.02] shadow-2xl opacity-90 rotate-1' : 'hover:border-foreground/10 hover:shadow-lg hover:-translate-y-0.5',
+        task.completed && 'opacity-60 grayscale-[0.5]'
       )}
     >
       {/* Drag handle */}
       <div
         {...attributes}
         {...listeners}
-        className="absolute left-1 top-1/2 -translate-y-1/2 cursor-grab opacity-0 group-hover:opacity-100 transition-opacity"
+        className="absolute left-1.5 top-1/2 -translate-y-1/2 cursor-grab opacity-0 group-hover:opacity-100 transition-opacity active:cursor-grabbing"
       >
-        <GripVertical className="size-4 text-foreground/50" />
+        <GripVertical className="size-4 text-foreground/40" />
       </div>
 
-      <div className="flex items-start justify-between gap-2 pl-4">
+      <div className="flex items-start justify-between gap-2 pl-5">
         <div className="flex items-start gap-3 min-w-0 flex-1">
-          <Checkbox
-            checked={task.completed}
-            onCheckedChange={() => onToggleComplete(task.id)}
-            className="mt-0.5 border-foreground/30 data-[state=checked]:bg-foreground/20"
-          />
+          <div className="relative mt-1">
+            <Checkbox
+              checked={task.completed}
+              onCheckedChange={() => onToggleComplete(task.id)}
+              className="size-4 rounded-full border-foreground/30 data-[state=checked]:bg-foreground data-[state=checked]:border-foreground transition-all duration-300"
+            />
+          </div>
           <div className="min-w-0 flex-1">
             <h3
               className={cn(
-                'font-medium text-foreground/90 truncate',
-                task.completed && 'line-through'
+                'font-bold text-foreground/90 truncate tracking-tight',
+                task.completed && 'line-through opacity-70'
               )}
             >
               {task.title}
             </h3>
-            {heightPx > 60 && (
-              <p className="text-xs text-foreground/60 mt-1 line-clamp-2">
-                {task.description}
-              </p>
-            )}
+            <p className="text-[11px] font-medium text-foreground/60 mt-1 line-clamp-2 leading-tight">
+              {task.description}
+            </p>
           </div>
         </div>
 
@@ -91,21 +85,21 @@ export function TaskBlock({ task, onToggleComplete, onEdit, onDelete }: TaskBloc
             <Button
               variant="ghost"
               size="icon-sm"
-              className="opacity-0 group-hover:opacity-100 transition-opacity shrink-0"
+              className="opacity-0 group-hover:opacity-100 transition-all shrink-0 hover:bg-foreground/10 size-7"
             >
               <MoreHorizontal className="size-4" />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem onClick={() => onEdit(task)}>
-              <Pencil className="mr-2 size-4" />
+          <DropdownMenuContent align="end" className="rounded-xl border-border/50 shadow-xl">
+            <DropdownMenuItem onClick={() => onEdit(task)} className="rounded-lg gap-2 cursor-pointer">
+              <Pencil className="size-3.5" />
               Edit
             </DropdownMenuItem>
             <DropdownMenuItem
               onClick={() => onDelete(task.id)}
-              className="text-destructive"
+              className="text-destructive focus:text-destructive rounded-lg gap-2 cursor-pointer"
             >
-              <Trash2 className="mr-2 size-4" />
+              <Trash2 className="size-3.5" />
               Delete
             </DropdownMenuItem>
           </DropdownMenuContent>
@@ -113,19 +107,19 @@ export function TaskBlock({ task, onToggleComplete, onEdit, onDelete }: TaskBloc
       </div>
 
       {/* Footer info */}
-      <div className="mt-auto flex items-center gap-3 pl-4 pt-2">
-        <div className="flex items-center gap-1 text-xs text-foreground/60">
-          <Clock className="size-3" />
-          <span>
-            {task.startTime} - {task.endTime}
+      <div className="mt-auto flex items-center justify-between pl-5 pt-2">
+        <div className="flex items-center gap-3">
+          <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-foreground/5 text-[10px] font-bold text-foreground/60">
+            <Clock className="size-3" />
+            <span>{task.startTime}</span>
+          </div>
+          <span className="text-[10px] font-black uppercase tracking-wider text-foreground/40">
+            {CATEGORY_LABELS[task.category]}
           </span>
         </div>
-        <span className="text-xs text-foreground/60 capitalize">
-          {CATEGORY_LABELS[task.category]}
-        </span>
         <div
           className={cn(
-            'size-2 rounded-full',
+            'size-2 rounded-full shadow-sm',
             PRIORITY_COLORS[task.priority]
           )}
         />

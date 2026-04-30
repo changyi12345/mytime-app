@@ -1,6 +1,5 @@
 import { NextResponse } from 'next/server';
-import dbConnect from '@/lib/db';
-import Task from '@/lib/models/Task';
+import { supabase } from '@/lib/supabase';
 
 export async function PUT(
   request: Request,
@@ -8,18 +7,23 @@ export async function PUT(
 ) {
   try {
     const { id } = await params;
-    await dbConnect();
-    const data = await request.json();
-    const task = await Task.findByIdAndUpdate(id, data, {
-      new: true,
-      runValidators: true,
-    });
-    if (!task) {
+    const body = await request.json();
+    
+    const { data, error } = await supabase
+      .from('tasks')
+      .update(body)
+      .eq('id', id)
+      .select()
+      .single();
+    
+    if (error) throw error;
+    if (!data) {
       return NextResponse.json({ error: 'Task not found' }, { status: 404 });
     }
-    return NextResponse.json(task);
-  } catch (error) {
-    return NextResponse.json({ error: 'Failed to update task' }, { status: 500 });
+    return NextResponse.json(data);
+  } catch (error: any) {
+    console.error('Supabase Update Error:', error);
+    return NextResponse.json({ error: 'Failed to update task', details: error.message }, { status: 500 });
   }
 }
 
@@ -29,13 +33,15 @@ export async function DELETE(
 ) {
   try {
     const { id } = await params;
-    await dbConnect();
-    const task = await Task.findByIdAndDelete(id);
-    if (!task) {
-      return NextResponse.json({ error: 'Task not found' }, { status: 404 });
-    }
+    const { error } = await supabase
+      .from('tasks')
+      .delete()
+      .eq('id', id);
+    
+    if (error) throw error;
     return NextResponse.json({ message: 'Task deleted' });
-  } catch (error) {
-    return NextResponse.json({ error: 'Failed to delete task' }, { status: 500 });
+  } catch (error: any) {
+    console.error('Supabase Delete Error:', error);
+    return NextResponse.json({ error: 'Failed to delete task', details: error.message }, { status: 500 });
   }
 }

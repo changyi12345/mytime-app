@@ -55,8 +55,10 @@ export function AnalyticsView({ tasks }: AnalyticsViewProps) {
   const categoryTimeData = useMemo(() => {
     const hours: Record<string, number> = {}
     tasks.forEach(task => {
+      if (!task.startTime || !task.endTime) return
       const start = task.startTime.split(':').map(Number)
       const end = task.endTime.split(':').map(Number)
+      if (start.length !== 2 || end.length !== 2) return
       const duration = (end[0] * 60 + end[1] - start[0] * 60 - start[1]) / 60
       hours[task.category] = (hours[task.category] || 0) + duration
     })
@@ -69,8 +71,10 @@ export function AnalyticsView({ tasks }: AnalyticsViewProps) {
   const stats = useMemo(() => {
     const completedTasks = tasks.filter(t => t.completed)
     const totalHours = tasks.reduce((acc, task) => {
+      if (!task.startTime || !task.endTime) return acc
       const start = task.startTime.split(':').map(Number)
       const end = task.endTime.split(':').map(Number)
+      if (start.length !== 2 || end.length !== 2) return acc
       const hours = (end[0] * 60 + end[1] - start[0] * 60 - start[1]) / 60
       return acc + hours
     }, 0)

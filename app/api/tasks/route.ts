@@ -1,27 +1,34 @@
 import { NextResponse } from 'next/server';
-import dbConnect from '@/lib/db';
-import Task from '@/lib/models/Task';
+import { supabase } from '@/lib/supabase';
 
 export async function GET() {
   try {
-    console.log('Fetching tasks from MongoDB...');
-    await dbConnect();
-    const tasks = await Task.find({}).sort({ startTime: 1 });
-    console.log(`Successfully fetched ${tasks.length} tasks`);
-    return NextResponse.json(tasks);
-  } catch (error) {
-    console.error('MongoDB Fetch Error:', error);
-    return NextResponse.json({ error: 'Failed to fetch tasks' }, { status: 500 });
+    const { data, error } = await supabase
+      .from('tasks')
+      .select('*')
+      .order('startTime', { ascending: true });
+    
+    if (error) throw error;
+    return NextResponse.json(data);
+  } catch (error: any) {
+    console.error('Supabase Fetch Error:', error);
+    return NextResponse.json({ error: 'Failed to fetch tasks', details: error.message }, { status: 500 });
   }
 }
 
 export async function POST(request: Request) {
   try {
-    await dbConnect();
-    const data = await request.json();
-    const task = await Task.create(data);
-    return NextResponse.json(task, { status: 201 });
-  } catch (error) {
-    return NextResponse.json({ error: 'Failed to create task' }, { status: 500 });
+    const body = await request.json();
+    const { data, error } = await supabase
+      .from('tasks')
+      .insert([body])
+      .select()
+      .single();
+    
+    if (error) throw error;
+    return NextResponse.json(data, { status: 201 });
+  } catch (error: any) {
+    console.error('Supabase Create Error:', error);
+    return NextResponse.json({ error: 'Failed to create task', details: error.message }, { status: 500 });
   }
 }

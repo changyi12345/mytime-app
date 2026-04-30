@@ -113,6 +113,7 @@ export function RemindersView({ tasks, onNavigateToSchedule }: RemindersViewProp
       }
 
       taskDates.forEach(dateStr => {
+        if (!task.startTime) return
         const [hours, minutes] = task.startTime.split(':').map(Number)
         const taskDateTime = new Date(parseISO(dateStr))
         taskDateTime.setHours(hours, minutes, 0, 0)
@@ -249,7 +250,7 @@ export function RemindersView({ tasks, onNavigateToSchedule }: RemindersViewProp
               </CardHeader>
               <CardContent className="space-y-3">
                 {urgentTasks.map((task, idx) => (
-                  <TaskItem key={`${task.id}-${idx}`} task={task} />
+                  <TaskItem key={`urgent-${task.id}-${task.date}-${idx}`} task={task} />
                 ))}
               </CardContent>
             </Card>
@@ -267,7 +268,7 @@ export function RemindersView({ tasks, onNavigateToSchedule }: RemindersViewProp
               </CardHeader>
               <CardContent className="space-y-3">
                 {soonTasks.map((task, idx) => (
-                  <TaskItem key={`${task.id}-${idx}`} task={task} />
+                  <TaskItem key={`soon-${task.id}-${task.date}-${idx}`} task={task} />
                 ))}
               </CardContent>
             </Card>
@@ -285,7 +286,7 @@ export function RemindersView({ tasks, onNavigateToSchedule }: RemindersViewProp
               </CardHeader>
               <CardContent className="space-y-3">
                 {laterTasks.slice(0, 10).map((task, idx) => (
-                  <TaskItem key={`${task.id}-${idx}`} task={task} />
+                  <TaskItem key={`later-${task.id}-${task.date}-${idx}`} task={task} />
                 ))}
                 {laterTasks.length > 10 && (
                   <p className="text-sm text-muted-foreground text-center py-2">

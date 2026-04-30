@@ -5,6 +5,7 @@ import { Task } from './types'
 import { sampleTasks } from './sample-data'
 import { format, parseISO, getDay, addDays } from 'date-fns'
 import { useEffect } from 'react'
+import { toast } from 'sonner'
 
 const STORAGE_KEY = 'mytimeshift-tasks'
 
@@ -49,14 +50,47 @@ export function useTasks() {
   }, [tasks.length, isLoading, mutate])
 
   const addTask = async (task: Omit<Task, 'id'>) => {
-    const response = await fetch('/api/tasks', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...task, completedDates: [] }),
-    })
-    const newTask = await response.json()
+    const tempId = `temp-${Date.now()}`
+    const newTask = { ...task, id: tempId, completedDates: [] } as Task
+    
+    // Optimistic Update: Add to UI immediately
     await mutate([...tasks, newTask], false)
-    return newTask
+    
+    try {
+      const response = await fetch('/api/tasks', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...task, completedDates: [] }),
+      })
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}))
+        throw new Error(errorData.details || 'Failed to add task')
+      }
+
+      const savedTask = await response.json()
+      // Update with the real task from DB (which has a real ID)
+      await mutate() 
+      return savedTask
+    } catch (error: any) {
+      console.error('Add task failed:', error)
+      
+      // Error handling: Show descriptive message
+      let errorMsg = 'Database နှင့် ချိတ်ဆက်၍မရပါ။ '
+      if (error.message.includes('ECONNREFUSED')) {
+        errorMsg += 'အင်တာနက်လိုင်း သို့မဟုတ် MongoDB IP Access ကို စစ်ဆေးပါ။'
+      } else {
+        errorMsg += error.message
+      }
+      
+      toast.error(errorMsg, {
+        duration: 5000,
+      })
+
+      // Rollback: Remove the optimistic task from UI
+      await mutate() 
+      throw error
+    }
   }
 
   const updateTask = async (id: string, updates: Partial<Task>) => {
@@ -165,8 +199,10 @@ export function useTasks() {
   const getScheduledHours = (date: string) => {
     const dayTasks = getTasksByDate(date)
     return dayTasks.reduce((total, task) => {
+      if (!task.startTime || !task.endTime) return total
       const start = task.startTime.split(':').map(Number)
       const end = task.endTime.split(':').map(Number)
+      if (start.length !== 2 || end.length !== 2) return total
       const startMinutes = start[0] * 60 + start[1]
       const endMinutes = end[0] * 60 + end[1]
       return total + (endMinutes - startMinutes) / 60

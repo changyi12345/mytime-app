@@ -112,11 +112,11 @@ export function ScheduleListView({ tasks, onEditTask, onDeleteTask }: ScheduleLi
                 </div>
               ) : (
                 <div className="space-y-3">
-                  {filteredRecurring.map(task => {
+                  {filteredRecurring.map((task, idx) => {
                     const Icon = CATEGORY_ICONS[task.category] || MoreHorizontal
                     return (
                       <div
-                        key={task.id}
+                        key={`recurring-${task.id}-${idx}`}
                         className={cn(
                           'flex items-center gap-4 p-4 rounded-lg border border-border bg-background/50',
                           'hover:bg-accent/50 transition-colors'
@@ -187,11 +187,11 @@ export function ScheduleListView({ tasks, onEditTask, onDeleteTask }: ScheduleLi
                 </div>
               ) : (
                 <div className="space-y-3">
-                  {filteredOneTime.map(task => {
+                  {filteredOneTime.map((task, idx) => {
                     const Icon = CATEGORY_ICONS[task.category] || MoreHorizontal
                     return (
                       <div
-                        key={task.id}
+                        key={`onetime-${task.id}-${idx}`}
                         className={cn(
                           'flex items-center gap-4 p-4 rounded-lg border border-border bg-background/50',
                           'hover:bg-accent/50 transition-colors',

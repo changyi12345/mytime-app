@@ -20,6 +20,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Menu,
+  FileText,
 } from 'lucide-react'
 
 interface AppSidebarProps {
@@ -33,6 +34,7 @@ const navItems = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { id: 'schedules', label: 'My Schedules', icon: CalendarDays },
   { id: 'reminders', label: 'Reminders', icon: Bell },
+  { id: 'notes', label: 'Daily Notes', icon: FileText },
   { id: 'analytics', label: 'Analytics', icon: BarChart3 },
   { id: 'settings', label: 'Settings', icon: Settings },
 ]

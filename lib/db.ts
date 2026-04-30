@@ -25,9 +25,14 @@ async function dbConnect() {
   if (!cached.promise) {
     const opts = {
       bufferCommands: false,
+      serverSelectionTimeoutMS: 10000, // 10 seconds timeout
+      socketTimeoutMS: 45000, // 45 seconds socket timeout
+      family: 4, // Force IPv4 to avoid IPv6 issues in some networks
     };
 
+    console.log('Attempting to connect to MongoDB...');
     cached.promise = mongoose.connect(MONGODB_URI, opts).then((mongoose) => {
+      console.log('Successfully connected to MongoDB');
       return mongoose;
     });
   }
@@ -35,6 +40,7 @@ async function dbConnect() {
   try {
     cached.conn = await cached.promise;
   } catch (e) {
+    console.error('Mongoose Connection Error Details:', e);
     cached.promise = null;
     throw e;
   }

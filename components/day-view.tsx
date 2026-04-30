@@ -71,32 +71,57 @@ export function DayView({
 
   const getTaskPosition = (task: Task) => {
     const [hours, minutes] = task.startTime.split(':').map(Number)
-    const topOffset = ((hours - 6) * 60 + minutes) * (60 / 60) // 60px per hour
-    return topOffset
+    return ((hours - 6) * 60 + minutes) * (80 / 60)
+  }
+
+  const getTaskHeight = (task: Task) => {
+    if (!task.startTime || !task.endTime) return 40
+    const start = task.startTime.split(':').map(Number)
+    const end = task.endTime.split(':').map(Number)
+    if (start.length !== 2 || end.length !== 2) return 40
+    const startMinutes = start[0] * 60 + start[1]
+    const endMinutes = end[0] * 60 + end[1]
+    return Math.max(((endMinutes - startMinutes) / 60) * 80, 40)
   }
 
   return (
-    <div className="relative flex h-full">
+    <div className="relative flex h-full bg-background/30">
       {/* Time labels */}
-      <div className="w-16 shrink-0 border-r border-border">
+      <div className="w-20 shrink-0 border-r border-border/50 bg-muted/20">
         {HOURS.map(hour => (
           <div
             key={hour}
-            className="h-[60px] pr-3 text-right text-xs text-muted-foreground"
+            className="h-[80px] pr-4 text-right flex flex-col justify-start pt-2"
           >
-            {hour === 12 ? '12 PM' : hour > 12 ? `${hour - 12} PM` : `${hour} AM`}
+            <span className="text-[11px] font-black text-foreground/70 tracking-tighter uppercase">
+              {hour === 12 ? '12 PM' : hour > 12 ? `${hour - 12} PM` : `${hour} AM`}
+            </span>
+            <span className="text-[9px] font-bold text-muted-foreground/50 tracking-widest mt-0.5">
+              :00
+            </span>
           </div>
         ))}
       </div>
 
       {/* Timeline grid */}
-      <div className="relative flex-1">
+      <div className="relative flex-1 min-w-[300px]">
         {/* Hour lines */}
         {HOURS.map(hour => (
           <div
             key={hour}
-            className="absolute left-0 right-0 border-t border-border/50"
-            style={{ top: `${(hour - 6) * 60}px` }}
+            className="absolute left-0 right-0 border-t border-border/30 flex items-center"
+            style={{ top: `${(hour - 6) * 80}px` }}
+          >
+            <div className="w-full h-px bg-gradient-to-r from-border/50 via-border/20 to-transparent" />
+          </div>
+        ))}
+
+        {/* Half-hour dashed lines */}
+        {HOURS.map(hour => (
+          <div
+            key={`half-${hour}`}
+            className="absolute left-0 right-0 border-t border-dashed border-border/10"
+            style={{ top: `${(hour - 6) * 80 + 40}px` }}
           />
         ))}
 
@@ -113,12 +138,16 @@ export function DayView({
             items={dayTasks.map(t => t.id)}
             strategy={verticalListSortingStrategy}
           >
-            <div className="relative z-10 px-2">
+            <div className="relative z-10 h-full">
               {dayTasks.map(task => (
                 <div
                   key={task.id}
-                  className="absolute left-2 right-2"
-                  style={{ top: `${getTaskPosition(task)}px` }}
+                  className="absolute left-3 right-6 transition-all duration-500"
+                  style={{ 
+                    top: `${getTaskPosition(task)}px`,
+                    height: `${getTaskHeight(task)}px`,
+                    zIndex: task.priority === 'high' ? 20 : 10
+                  }}
                 >
                   <TaskBlock
                     task={task}
@@ -174,7 +203,7 @@ function CurrentTimeIndicator() {
   // Only show if within visible hours (6 AM - 9 PM)
   if (hours < 6 || hours > 21) return null
   
-  const topOffset = ((hours - 6) * 60 + minutes) * (60 / 60)
+  const topOffset = ((hours - 6) * 60 + minutes) * (80 / 60)
   
   return (
     <div
