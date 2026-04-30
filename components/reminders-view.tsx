@@ -63,12 +63,24 @@ export function RemindersView({ tasks, onNavigateToSchedule }: RemindersViewProp
     if (!supportsNotifications) return
 
     if (!settings.taskReminders) {
-      const permission = await Notification.requestPermission()
-      if (permission === 'granted') {
-        updateSettings({ taskReminders: true })
+      try {
+        const permission = await Notification.requestPermission()
+        if (permission === 'granted') {
+          updateSettings({ taskReminders: true })
+          toast.success('Notifications enabled!')
+          new Notification('MyTimeShift', {
+            body: 'You will now receive task reminders.',
+            icon: '/icon.svg'
+          })
+        } else if (permission === 'denied') {
+          toast.error('Notification permission denied. Please enable it in your browser settings.')
+        }
+      } catch (error) {
+        console.error('Error requesting notification permission:', error)
       }
     } else {
       updateSettings({ taskReminders: false })
+      toast.info('Notifications disabled.')
     }
   }
 

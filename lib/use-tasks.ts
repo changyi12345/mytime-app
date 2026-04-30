@@ -8,73 +8,98 @@ import { useEffect } from 'react'
 
 const STORAGE_KEY = 'mytimeshift-tasks'
 
-const fetcher = (): Task[] => {
-  if (typeof window === 'undefined') return sampleTasks
-  const stored = localStorage.getItem(STORAGE_KEY)
-  return stored ? JSON.parse(stored) : sampleTasks
+const fetcher = async (url: string): Promise<Task[]> => {
+  const response = await fetch(url)
+  if (!response.ok) throw new Error('Failed to fetch tasks')
+  return response.json()
 }
 
 export function useTasks() {
-  const { data: tasks = [], mutate, isLoading } = useSWR<Task[]>(STORAGE_KEY, fetcher, {
-    fallbackData: sampleTasks,
+  const { data: tasks = [], mutate, isLoading } = useSWR<Task[]>('/api/tasks', fetcher, {
     revalidateOnFocus: false,
   })
 
-  // Sync with localStorage whenever tasks change
+  // Migration from localStorage to MongoDB (One-time)
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks))
+    const migrateData = async () => {
+      if (typeof window === 'undefined') return
+      const stored = localStorage.getItem('mytimeshift-tasks')
+      if (stored) {
+        try {
+          const localTasks = JSON.parse(stored)
+          if (Array.isArray(localTasks) && localTasks.length > 0 && tasks.length === 0 && !isLoading) {
+            console.log('Migrating local tasks to MongoDB...')
+            for (const task of localTasks) {
+              const { id, ...taskData } = task
+              await fetch('/api/tasks', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(taskData),
+              })
+            }
+            localStorage.removeItem('mytimeshift-tasks')
+            mutate()
+          }
+        } catch (e) {
+          console.error('Migration failed', e)
+        }
+      }
     }
-  }, [tasks])
+    migrateData()
+  }, [tasks.length, isLoading, mutate])
 
   const addTask = async (task: Omit<Task, 'id'>) => {
-    const newTask: Task = {
-      ...task,
-      id: Date.now().toString(),
-      completedDates: [],
-    }
-    const updatedTasks = [...tasks, newTask]
-    await mutate(updatedTasks, false)
+    const response = await fetch('/api/tasks', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...task, completedDates: [] }),
+    })
+    const newTask = await response.json()
+    await mutate([...tasks, newTask], false)
     return newTask
   }
 
   const updateTask = async (id: string, updates: Partial<Task>) => {
+    const response = await fetch(`/api/tasks/${id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(updates),
+    })
+    const updatedTask = await response.json()
     const updatedTasks = tasks.map(task =>
-      task.id === id ? { ...task, ...updates } : task
+      task.id === id ? updatedTask : task
     )
     await mutate(updatedTasks, false)
   }
 
   const deleteTask = async (id: string) => {
+    await fetch(`/api/tasks/${id}`, { method: 'DELETE' })
     const updatedTasks = tasks.filter(task => task.id !== id)
     await mutate(updatedTasks, false)
   }
 
   const toggleComplete = async (id: string, specificDate: string) => {
-    const updatedTasks = tasks.map(task => {
-      if (task.id !== id) return task
+    const task = tasks.find(t => t.id === id)
+    if (!task) return
 
-      if (task.recurring?.enabled) {
-        const completedDates = task.completedDates || []
-        const isCompleted = completedDates.includes(specificDate)
-        const newCompletedDates = isCompleted
-          ? completedDates.filter(d => d !== specificDate)
-          : [...completedDates, specificDate]
-        return { ...task, completedDates: newCompletedDates }
-      } else {
-        return { ...task, completed: !task.completed }
-      }
-    })
-    await mutate(updatedTasks, false)
+    let updates: Partial<Task> = {}
+
+    if (task.recurring?.enabled) {
+      const completedDates = task.completedDates || []
+      const isCompleted = completedDates.includes(specificDate)
+      const newCompletedDates = isCompleted
+        ? completedDates.filter(d => d !== specificDate)
+        : [...completedDates, specificDate]
+      updates = { completedDates: newCompletedDates }
+    } else {
+      updates = { completed: !task.completed }
+    }
+
+    await updateTask(id, updates)
   }
 
   const reorderTasks = async (activeId: string, overId: string, newStartTime: string, newEndTime: string) => {
-    const updatedTasks = tasks.map(task =>
-      task.id === activeId
-        ? { ...task, startTime: newStartTime, endTime: newEndTime }
-        : task
-    )
-    await mutate(updatedTasks, false)
+    await updateTask(activeId, { startTime: newStartTime, endTime: newEndTime })
   }
 
   // Get tasks for a specific date, including recurring tasks
